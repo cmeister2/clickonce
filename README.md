@@ -129,7 +129,7 @@ MSRV separately, and checks coverage and documentation. Local fixtures include
 the supplied signed MTGO deployment and synthetic cases for application manifests,
 namespaces, extensions, invalid values, Unicode, and resource limits.
 
-Release tooling requires Node **24.15 or newer**. `npm ci && npm test` exercises
+Release tooling requires Node.js 26.13.0 or later. `npm ci && npm test` exercises
 release-note generation through semantic-release's resolved dependencies and
 the real Cargo plugin's preparation of both `Cargo.toml` and `Cargo.lock`.
 
