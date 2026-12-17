@@ -1,3 +1,7 @@
 {
-  "extends": ["github>cmeister2/renovate:yayornay"]
+  "extends": ["github>cmeister2/renovate:yayornay"],
+  "cargo": {
+    "constraints": { "rust": "1.85" },
+    "constraintsFiltering": "strict"
+  }
 }
