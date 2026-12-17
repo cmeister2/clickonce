@@ -20,7 +20,7 @@ pub fn check_url(url: &Url) -> Result<(), Error> {
 
 /// Resolve a URI codebase while honoring Windows directory separators.
 pub(super) fn codebase_url(base: &Url, reference: &str, mapped: bool) -> Result<Url, Error> {
-    if reference.trim().is_empty() {
+    if reference.trim().is_empty() || reference.bytes().any(|b| b.is_ascii_control()) {
         return Err(Error::InvalidPath(reference.to_owned()));
     }
     let mut url = base.join(&reference.replace('\\', "/"))?;
@@ -36,7 +36,8 @@ pub(super) fn file_url(base: &Url, path: &str, mapped: bool) -> Result<Url, Erro
     if path
         .split('/')
         .any(|part| part.is_empty() || matches!(part, "." | ".."))
-        || path.contains([':', '\0'])
+        || path.contains(':')
+        || path.bytes().any(|b| b.is_ascii_control())
     {
         return Err(Error::InvalidPath(path.to_owned()));
     }

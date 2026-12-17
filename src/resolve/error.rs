@@ -13,7 +13,8 @@ pub enum Error {
     Url(url::ParseError),
     /// A location does not use HTTP or HTTPS, or contains a fragment.
     UnsupportedUrl(String),
-    /// A file path is empty, absolute, or contains empty or dot segments.
+    /// A path contains control characters, a codebase is blank, or a file name
+    /// is absolute or contains empty or dot segments.
     InvalidPath(String),
     /// A manifest has the wrong role in the deployment.
     UnexpectedManifest {

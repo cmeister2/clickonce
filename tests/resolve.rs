@@ -418,3 +418,23 @@ fn parts_retain_source_and_catalog_order() {
     assert_eq!(resources[0].kind, ResourceKind::File);
     assert_eq!(resources.last().unwrap().kind, ResourceKind::Assembly);
 }
+
+/// XML character references can bypass whitespace normalization in attributes.
+#[test]
+fn control_characters_cannot_change_a_resource_location() {
+    for escape in ["&#9;", "&#10;", "&#13;"] {
+        let path = format!("bin/one{escape}two.dll");
+        for item in [
+            format!(r#"<file name="{path}" />"#),
+            format!(
+                r#"<dependency><dependentAssembly codebase="{path}">
+                <assemblyIdentity name="Other" /></dependentAssembly></dependency>"#
+            ),
+        ] {
+            assert!(
+                matches!(with_contents(&item), Err(Error::InvalidPath(_))),
+                "{item}"
+            );
+        }
+    }
+}
