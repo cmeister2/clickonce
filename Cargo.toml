@@ -3,13 +3,16 @@ name = "clickonce"
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Parse ClickOnce deployment and application manifests"
+description = "Parse ClickOnce manifests, resolve resources and verify file digests"
 license = "MIT"
 repository = "https://github.com/cmeister2/clickonce"
 readme = "README.md"
 keywords = ["clickonce", "manifest", "windows", "xml"]
 categories = ["parser-implementations"]
 include = ["/src/**", "/examples/**", "/tests/**", "/fixtures/**", "/README.md", "/LICENSE", "/Cargo.toml", "/Cargo.lock"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints.rust]
 missing_docs = "deny"
@@ -23,10 +26,15 @@ missing_panics_doc = "deny"
 base64 = "0.23.1"
 roxmltree = "0.21.2"
 serde = { version = "1.0.229", features = ["derive"], optional = true }
+sha1 = { version = "0.11.0", optional = true }
+sha2 = { version = "0.11.0", optional = true }
+url = { version = "2.5.9", optional = true }
 
 [features]
 default = []
 serde = ["dep:serde"]
+resolve = ["dep:url"]
+verify = ["dep:sha1", "dep:sha2"]
 
 [dev-dependencies]
 serde_json = "=1.0.157"

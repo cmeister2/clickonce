@@ -1,12 +1,13 @@
 # clickonce
 
 A Rust library for reading ClickOnce deployment manifests (`.application`) and
-application manifests (`.exe.manifest`). It parses XML and exposes owned metadata;
-it does not download, install, or launch applications.
+application manifests (`.exe.manifest`). You can also resolve download URLs and
+compare files with their declared hashes. The library never downloads, installs,
+or launches applications.
 
 ```toml
 [dependencies]
-clickonce = { git = "https://github.com/cmeister2/clickonce" }
+clickonce = "0.2"
 ```
 
 ```rust
@@ -58,13 +59,60 @@ Typed values may normalize equivalent spellings when displayed or serialized;
 the source retains their original spelling.
 Legacy file `hash`/`hashalg` attributes are available through the source XML.
 
+## Resolve URLs and verify files
+
+Enable either feature separately or use both. Both are off by default.
+
+```toml
+clickonce = { version = "0.2", features = ["resolve", "verify"] }
+```
+
+The `resolve` feature finds the application manifest and builds a catalog of
+files and installed assemblies. It matches the application identity, skips
+prerequisites and rejects duplicate logical paths. It treats file names as
+literal paths and assembly codebases as URL references. It applies `.deploy`
+only to payloads when the deployment requests it.
+
+The `verify` feature compares the original bytes with the declared size, if
+present, and every declared digest. Supply the bytes before you decode the XML.
+
+```rust
+use clickonce::resolve::Deployment;
+use clickonce::verify::verify_bytes;
+
+fn catalog(url: &str, deployment: &[u8], application: &[u8])
+    -> Result<(), Box<dyn std::error::Error>>
+{
+    let deployment = Deployment::from_bytes(url, deployment)?;
+    let reference = deployment.application_reference();
+    verify_bytes(application, reference.size, &reference.hashes)?;
+    let app = deployment.with_application_bytes(application)?;
+    for resource in app.resources() {
+        println!("{} -> {}", resource.path, resource.url);
+        // After fetching a resource, call
+        // verify_bytes(&bytes, resource.size, &resource.hashes)?;
+    }
+    Ok(())
+}
+```
+
+Use `deployment.application_manifest_url()` to locate the application manifest.
+If a request redirects, pass the final URL and parsed manifest to
+`deployment.with_application(url, manifest)`. Codebases can point to other hosts.
+Decide which URLs you allow before you fetch them.
+
+Verification requires at least one digest. It supports SHA-1 for legacy manifests,
+SHA-256, SHA-384 and SHA-512. It rejects unknown algorithms and any transform
+other than identity. A digest match only shows that the bytes agree with the
+manifest. You still need a trusted source for the deployment manifest.
+
 ## Optional Serde support
 
 Enable `serde` to derive `Serialize` and `Deserialize` for `Manifest` and its model
 types. The feature is disabled by default; XML parsing does not require Serde.
 
 ```toml
-clickonce = { git = "https://github.com/cmeister2/clickonce", features = ["serde"] }
+clickonce = { version = "0.2", features = ["serde"] }
 serde_json = "1"
 ```
 
@@ -106,9 +154,10 @@ let manifest = clickonce::ParseOptions {
 The parser rejects DTD entity declarations and never resolves external entities.
 It rejects malformed known values, essential missing identities/attributes,
 duplicate singleton elements, and contradictory update/entry-point structures.
-It does not perform complete XSD validation or verify signatures, certificates,
-payload hashes, or whether Windows would accept a deployment. A signature's
-presence is only reported as `has_signature`.
+Parsing alone does not compare payloads with their hashes. The library does
+not implement full XSD validation, verify signatures or certificates, or decide
+whether Windows accepts a deployment. `has_signature` only reports the presence
+of a signature element.
 
 `.appref-ms` launch references are a separate text format and are outside this
 crate's current scope.
@@ -146,12 +195,8 @@ The required **Success** job runs last and includes the release result.
 Configure the repository's `CARGO_REGISTRY_TOKEN` Actions secret before merging
 release changes to `main`.
 
-The typed manifest parser starts the `0.1` release series. The earlier
-`clickonce` versions `0.0.1`, `0.0.2`, and `0.0.3` were published to crates.io in
-2022. The first release from this implementation needs a `feat:` commit to
-select `0.1.0` and avoid those occupied versions. Subsequent `fix:` commits select
-patch releases normally. The release regression checks version selection against
-a temporary local Git repository without publishing.
+The typed manifest parser first shipped in `0.1.0`. The release regression
+uses a temporary local Git repository to test version selection without publishing.
 
 Format references: Microsoft's [deployment manifest documentation](https://learn.microsoft.com/en-us/visualstudio/deployment/clickonce-deployment-manifest)
 and [application manifest documentation](https://learn.microsoft.com/en-us/visualstudio/deployment/clickonce-application-manifest).
