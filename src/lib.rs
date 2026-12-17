@@ -4,6 +4,10 @@
 //! URIs; the decoded source remains available for signatures and extensions.
 //! Parsing does not verify signatures, hashes, trust, or deployment validity.
 //!
+//! The optional `resolve` feature discovers application and payload URLs without
+//! network access. Use the independent `verify` feature to compare original bytes
+//! with the sizes and digests in a manifest you trust.
+//!
 //! ```
 //! use clickonce::{Manifest, ManifestKind};
 //!
@@ -18,6 +22,11 @@ mod error;
 mod model;
 mod parser;
 mod value;
+
+#[cfg(feature = "resolve")]
+pub mod resolve;
+#[cfg(feature = "verify")]
+pub mod verify;
 
 pub use error::Error;
 pub use model::*;
